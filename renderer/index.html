@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Subcode Studio</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; worker-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src deck: blob:; connect-src 'self' deck:">
+<link rel="stylesheet" href="style.css"></head>
+<body data-deck="track">
+<div class="rack">
+  <header class="unit amp">
+    <i class="screw a"></i><i class="screw b"></i>
+    <div class="brand"><b>SUBCODE STUDIO</b><span>CD+Graphics authoring system</span></div>
+    <div class="sources" role="tablist" aria-label="Deck">
+      <button class="push" id="tabTrack" role="tab"><i class="led"></i>Track deck</button>
+      <button class="push" id="tabDisc" role="tab"><i class="led"></i>Disc deck</button>
+    </div>
+    <div class="vfd clock" aria-live="off"><div class="big"><span class="ghost">88:88.88</span><span id="time">00:00.00</span></div><div class="sub" id="vfdText">Add a song to begin</div></div>
+    <canvas id="vu" width="460" height="150" aria-hidden="true"></canvas>
+    <div class="ampside"><button class="mini" id="btnHelp">Guide</button><button class="mini" id="btnAbout">About</button><div class="knob small" id="kVol" data-label="Volume"></div></div>
+  </header>
+
+  <main class="mid">
+    <section class="unit monitor">
+      <div class="bezel"><div class="tube"><canvas id="screen" width="300" height="216"></canvas><canvas id="orig" width="288" height="192" hidden></canvas><div class="scan"></div><div class="glass"></div><div class="empty" id="emptyScreen">No signal</div></div></div>
+      <div class="monbar">
+        <button class="mini tog" id="optScan" aria-pressed="false">Scanlines</button>
+        <button class="mini tog" id="optSmooth" aria-pressed="false">Soft tube</button>
+        <button class="mini" id="btnCompare" title="Hold to see your original picture">Hold: original</button>
+        <span class="grow"></span>
+        <span class="status" id="encStatus"><i class="led" id="encLed"></i><span id="encText">Ready</span></span>
+      </div>
+    </section>
+
+    <section class="unit proc" id="paneTrack">
+      <i class="screw a"></i><i class="screw b"></i>
+      <div class="plate"><h2>Picture processor</h2><span id="selName">No picture selected</span><span class="grow"></span><button class="mini" id="applyLook">Use this look on all</button></div>
+      <div class="noslide" id="noSlide">Add pictures to the timeline, then click one to change how it looks.</div>
+      <div class="procbody" id="procBody" hidden>
+        <div class="looks" id="looks"></div>
+        <div class="knobs" id="knobs"></div>
+        <div class="rows">
+          <div class="field"><label for="colors">Colour detail</label><select id="colors"><option value="0">Auto, fits the time</option><option value="1">2 per tile, fastest</option><option value="2">4 per tile</option><option value="3">8 per tile</option><option value="4">16 per tile, slowest</option></select></div>
+          <div class="field"><label for="dither">Colour mixing</label><select id="dither"><option value="auto">Match the look</option><option value="smooth">Smooth grain</option><option value="pattern">Neat pattern</option><option value="none">Off, flat colour</option></select></div>
+          <div class="field"><label for="fit">Framing</label><select id="fit"><option value="fill">Fill the screen</option><option value="fit">Show it all</option><option value="stretch">Stretch</option></select></div>
+        </div>
+        <div class="plate sub"><h2>Transition in</h2><span class="grow"></span><span class="note" id="transNote"></span><button class="mini" id="applyTrans">Use on all</button></div>
+        <div class="transrow"><div class="trans" id="trans"></div><div class="knob" id="kDur" data-label="Seconds"></div></div>
+      </div>
+    </section>
+
+    <section class="unit proc" id="paneDisc">
+      <i class="screw a"></i><i class="screw b"></i>
+      <div class="plate"><h2>Disc contents</h2><span class="grow"></span><button class="mini" id="discNew">New</button><button class="mini" id="discOpen">Open</button><button class="mini" id="discSave">Save</button></div>
+      <div class="discmeta">
+        <div class="field wide"><label for="discTitle">Disc title</label><input id="discTitle" maxlength="150" placeholder="Shown on CD-TEXT players"></div>
+        <div class="field wide"><label for="discArtist">Disc artist</label><input id="discArtist" maxlength="150"></div>
+        <div class="field"><label for="discGap">Gap between tracks</label><select id="discGap"><option value="0">None</option><option value="75">1 second</option><option value="150">2 seconds</option><option value="225">3 seconds</option><option value="300">4 seconds</option></select></div>
+        <label class="check"><input type="checkbox" id="cdtext" checked> Write CD-TEXT</label>
+      </div>
+      <div class="tracks" id="tracks"></div>
+      <div class="capacity"><div class="leds" id="capLeds"></div><span id="capText"></span></div>
+    </section>
+  </main>
+
+  <section class="unit transport">
+    <i class="screw a"></i><i class="screw b"></i>
+    <div class="keys">
+      <button class="key" id="tPrev" title="Previous (Page Up)"><svg viewBox="0 0 24 24"><path d="M5 5h3v14H5zM20 5v14L9 12z"/></svg></button>
+      <button class="key" id="tPlay" title="Play or pause (Space)"><svg viewBox="0 0 24 24"><path id="playIcon" d="M7 4v16l13-8z"/></svg></button>
+      <button class="key" id="tStop" title="Stop"><svg viewBox="0 0 24 24"><path d="M6 6h12v12H6z"/></svg></button>
+      <button class="key" id="tNext" title="Next (Page Down)"><svg viewBox="0 0 24 24"><path d="M16 5h3v14h-3zM4 5v14l11-7z"/></svg></button>
+      <button class="key mark" id="tMark" title="Start the next picture right here (M)">Mark</button>
+    </div>
+    <div class="tdeck only-track">
+      <button class="push" id="addAudio">Load song</button>
+      <button class="push" id="addPics">Add pictures</button>
+      <button class="push" id="spread">Spread evenly</button>
+      <div class="field inline"><label for="title">Title</label><input id="title" maxlength="150"></div>
+      <div class="field inline"><label for="artist">Artist</label><input id="artist" maxlength="150"></div>
+      <span class="grow"></span>
+      <button class="mini" id="projNew">New</button><button class="mini" id="projOpen">Open</button><button class="mini" id="projSave">Save</button>
+      <button class="push" id="saveTrack">Export track</button>
+      <button class="push blue" id="toDisc">Send to disc deck</button>
+    </div>
+    <div class="tdeck only-disc">
+      <button class="push" id="addTracks">Add tracks</button>
+      <button class="push" id="exportDisc">Create disc image</button>
+      <span class="grow"></span><span class="note">Takes MP3+G, zip, WAV or FLAC with .cdg, CUE/BIN, CloneCD and TOC. You can also drop files anywhere.</span>
+    </div>
+  </section>
+
+  <section class="unit timeline only-track" id="tl">
+    <div class="tlside"><span>Pictures</span><span>Sound</span></div>
+    <div class="tlwrap" id="tlwrap"><div class="tlin" id="tlin"><canvas id="ruler"></canvas><div class="lane" id="lane"></div><canvas id="wave"></canvas><div class="head" id="head"></div></div></div>
+    <div class="tlopts">
+      <div class="knob small" id="kZoom" data-label="Zoom"></div>
+      <label class="check" title="End the track by fading to the border colour"><input type="checkbox" id="outro" checked> Fade out</label>
+      <label class="check" title="All pictures share the same 16 colours"><input type="checkbox" id="global"> One palette</label>
+      <label class="check">Border <input type="color" id="border" value="#000000"></label>
+    </div>
+  </section>
+
+  <section class="unit burner only-disc">
+    <i class="screw a"></i><i class="screw b"></i>
+    <div class="tray" id="tray"><div class="slot"></div><span class="disclogo">Compact disc recorder</span></div>
+    <div class="bcol">
+      <div class="field wide"><label for="drive">Drive</label><div class="hbox"><select id="drive"></select><button class="mini" id="rescan">Check drive</button></div></div>
+      <div class="lamps"><span class="lamp" id="lCdg"><i class="led"></i>CD+G</span><span class="lamp" id="lText"><i class="led"></i>CD-TEXT</span><span class="lamp" id="lDisc"><i class="led"></i>Blank disc</span></div>
+      <p class="note" id="driveNote"></p>
+    </div>
+    <div class="bcol">
+      <div class="field"><label for="speed">Speed</label><select id="speed"><option value="4">4x</option><option value="8" selected>8x</option><option value="10">10x</option><option value="16">16x</option><option value="24">24x</option><option value="0">Drive decides</option></select></div>
+      <div class="field"><label for="wmode">Write mode</label><select id="wmode"><option value="sao">Session at once</option><option value="packed">Session, drive encodes</option><option value="raw">Raw</option></select></div>
+      <label class="check"><input type="checkbox" id="simulate"> Test run, laser off</label>
+    </div>
+    <div class="burnbox"><div class="guard"><button id="burn"><span>Burn</span></button></div></div>
+  </section>
+</div>
+<div class="drop" id="drop" hidden><div>Drop it in</div></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<dialog id="dlg"></dialog>
+<script src="../lib/cdg.js"></script><script src="../lib/encoder.js"></script><script src="../lib/styles.js"></script><script src="app.js"></script>
+</body></html>

@@ -1,0 +1,1 @@
+const { spawnSync } = require('child_process'); for (const t of ['subcode.js', 'encoder.js']) { const r = spawnSync(process.execPath, [__dirname + '/' + t], { stdio: 'inherit' }); if (r.status) process.exit(1); }

@@ -1,0 +1,10 @@
+// Every transition into every other must end on a fully drawn picture that stays inside the frame.
+const E = require('../lib/encoder.js'), CDG = require('../lib/cdg.js'), assert = require('assert');
+const pic = k => { const a = new Uint8Array(288 * 192 * 3); for (let y = 0; y < 192; y++) for (let x = 0; x < 288; x++) { const o = (y * 288 + x) * 3, t = Math.hypot(x - 144 - 60 * Math.cos(k), y - 96) < 55; a[o] = t ? 240 : x * .8; a[o + 1] = t ? 200 - k * 40 : y; a[o + 2] = t ? 60 + k * 50 : 120 + k * 30; } return a; };
+const kinds = ['fade', 'fade-white', 'snap', 'cross', 'push-left', 'push-up', 'push-right', 'push-down', 'wipe-iris', 'wipe-clock', 'wipe-dissolve'], lab = (d, x, y) => E.C(d.pal[d.v[(y + 12) * 300 + x + 6]]); let worst = 0, n = 0; const cache = new Map();
+for (const len of [40, 14, 5]) for (const a of kinds) for (const b of kinds) {
+  const P = [0, 1, 2].map(pic), sl = [['fade', 0], [a, 1], [b, 2]].map(([trans, i]) => ({ key: 'p' + i, rgb: P[i], start: i * len, end: (i + 1) * len, trans, dur: Math.min(len * .8, E.MIN[E.kindOf(trans)] + .5), dither: 'smooth', amount: 1, colors: 0 }));
+  const r = E.encode({ sectors: len * 3 * 75, slides: sl }, null, cache), pl = new CDG.Player(r.data); assert.equal(r.data.length, len * 3 * 75 * 96);
+  for (let i = 0; i < 3; i++) { const d = pl.seek(((i + 1) * len - .1) * 300); let e = 0, c = 0; for (let y = 4; y < 188; y += 8) for (let x = 4; x < 284; x += 8) { const s = [0, 0, 0], q = [0, 0, 0]; for (let j = 0; j < 8; j++) for (let k = 0; k < 8; k++) { const l = lab(d, Math.min(287, x + k), Math.min(191, y + j)), o = (Math.min(191, y + j) * 288 + Math.min(287, x + k)) * 3; for (let z = 0; z < 3; z++) { s[z] += l[z]; q[z] += P[i][o + z]; } } e += (Math.abs(s[0] - q[0]) + Math.abs(s[1] - q[1]) + Math.abs(s[2] - q[2])) / 192; c++; } e /= c; if (len > 5) { worst = Math.max(worst, e); assert(e < 30, `${len}s ${a} -> ${b}, picture ${i}: off by ${e.toFixed(1)}`); } n++; }
+}
+console.log(n, 'pictures checked, worst average colour error', worst.toFixed(1), 'of 255');
